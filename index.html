@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I love u</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Animated heart made of the words I love u"></canvas>
+<script>
+const TEXT  = "I love u";   // غيّر الكلمة من هنا
+const COLOR = "#ea80b0";    // اللون
+const SPEED = 0.025;        // سرعة الدوران
+
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const word = document.createElement("canvas");
+let W, H, S, dpr;
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  S = Math.min(W, H) / 43;
+
+  // نرسم الكلمة مرة وحدة مع التوهج، باش الحركة تكون سلسة
+  const size = S * 1.6;
+  const w = word.getContext("2d");
+  w.font = `${size}px sans-serif`;
+  const tw = w.measureText(TEXT).width;
+  word.width = (tw + size * 2) * dpr;
+  word.height = size * 3 * dpr;
+  w.scale(dpr, dpr);
+  w.font = `${size}px sans-serif`;
+  w.textAlign = "center";
+  w.textBaseline = "middle";
+  w.fillStyle = COLOR;
+  w.shadowColor = "#fff";
+  w.shadowBlur = 8 * dpr;
+  w.fillText(TEXT, word.width / dpr / 2, word.height / dpr / 2);
+}
+
+function heart(t) {
+  return {
+    x: 16 * Math.sin(t) ** 3,
+    y: -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t))
+  };
+}
+
+function draw(ms) {
+  const time = ms / 1000;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const beat = 1 + 0.05 * Math.max(0, Math.sin(time * 5)) ** 3; // النبض
+  const count = 50;
+
+  for (const layer of [0.9, 0.97, 1.04]) {   // 3 طبقات للقلب
+    for (let i = 0; i < count; i++) {
+      const t = (i / count + time * SPEED + layer) * Math.PI * 2;
+      const p = heart(t);
+      const x = W / 2 + p.x * S * layer * beat;
+      const y = H / 2 + (p.y - 2.5) * S * layer * beat;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(-Math.PI / 6);              // ميلان 30 درجة
+      ctx.drawImage(word, -word.width / dpr / 2, -word.height / dpr / 2,
+                    word.width / dpr, word.height / dpr);
+      ctx.restore();
+    }
+  }
+  requestAnimationFrame(draw);
+}
+
+addEventListener("resize", resize);
+resize();
+requestAnimationFrame(draw);
+</script>
+</body>
